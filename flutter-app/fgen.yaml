@@ -1,0 +1,4 @@
+output: lib/gen/assets.dart
+name: Assets
+preview: false
+watch: false
