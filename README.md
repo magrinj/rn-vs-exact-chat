@@ -1,6 +1,14 @@
 # React Native vs Exact vs Nitro UI: the same chat app, measured on an iPhone
 
-A WhatsApp-style chat app, built three times by an AI agent from the same spec: in **React Native (Expo)**, with **[Exact](https://github.com/expo/exact)**, and with **[Nitro UI](https://nitro-ui.com)**. Each version then got the same optimization prompt. Nitro UI was added a month later (see [Nitro UI, added later](#nitro-ui-added-later)). All three were measured on the same iPhone 17 Pro, in Release builds.
+> **Note (4 December 2026).** Three things to know before reading these results:
+>
+> - Nitro UI was added three weeks after the other two and measured on a newer iOS (27.2.1 against 27.0.1). The other two were not rebuilt on current versions.
+> - The Nitro UI app carries text heights precomputed for the iPhone 17 Pro's screen width, and a patch of its renderer. That precomputation should not have been part of the comparison. On any other screen width the app measures text at runtime.
+> - Cold start and hand scroll are single runs per app.
+>
+> Beto Moedano re-ran the three apps independently on an iPhone Duo and a Pixel 8a ([results](https://github.com/betomoedano/rn-vs-exact-chat/tree/duo-and-pixel-8a-runs), [video](https://www.youtube.com/watch?v=ZoVVEPBopmA)). On his iPhone the precomputed heights do not apply, and the winners on app size, idle CPU and idle memory are the same. On launch, React Native and Nitro UI are close and the order depends on the measure. The scroll measurements are being redone with current versions and several runs.
+
+A WhatsApp-style chat app, built three times by an AI agent from the same spec: in **React Native (Expo)**, with **[Exact](https://github.com/expo/exact)**, and with **[Nitro UI](https://nitro-ui.com)**. Each version then got an optimization prompt with the same constraints and a list of fixes written from its own measurements. Nitro UI was added three weeks later (see [Nitro UI, added later](#nitro-ui-added-later)). All three were measured on the same iPhone 17 Pro, in Release builds.
 
 https://github.com/user-attachments/assets/b66c8bc0-32e3-4e7c-ac0a-282987cc5519
 
@@ -28,7 +36,7 @@ Launch in real time, then the same launch in ×6 slow motion, then a scroll by h
 
 - Built by an agent from the same build prompt as the other two, with the Nitro UI docs instead of Expo's. Like the others, it was not allowed to use Argent or the iOS Simulator for that build.
 - A second prompt then let it use Argent on the iPhone to check scrolling, sending and the keyboard. The first build jumped while scrolling up: text rows were only measured once on screen. The agent added a native module that measures every text the way Nitro UI draws it, and a patch so the list uses those heights from the start.
-- It then got the same optimization prompt as the other two, with its own measurements. Before that pass it loaded all 10,000 rows and measured every text at launch: 817 ms to a complete screen on a cold start, and 7% CPU at rest. The data from before the pass is in `bench/results/nitro-before-optimization/`.
+- It then got its optimization prompt: the same constraints as the other two, and a list of fixes written from its own measurements. Before that pass it loaded all 10,000 rows and measured every text at launch: 817 ms to a complete screen on a cold start, and 7% CPU at rest. The data from before the pass is in `bench/results/nitro-before-optimization/`.
 
 ## What the agent cost
 
@@ -47,7 +55,7 @@ These numbers cover the whole session of the agent dedicated to each app, with t
 
 ## Results
 
-Every measurement was taken on one iPhone 17 Pro, with Release builds. Nitro UI was measured a month after the other two, with the same scripts. Its cold start comes from a recording right after a phone reboot, like the other two. Its hand scroll in the video comes from a second recording, after the app was closed but without a reboot, because the first scroll was clumsy; both runs are in `bench/results/` (`hand-nitro-cold.csv`, `hand-nitro-2.csv`).
+Every measurement was taken on one iPhone 17 Pro, with Release builds. Nitro UI was measured three weeks after the other two, with the same scripts. Its cold start comes from a recording right after a phone reboot, like the other two. Its hand scroll in the video comes from a second recording, after the app was closed but without a reboot, because the first scroll was clumsy; both runs are in `bench/results/` (`hand-nitro-cold.csv`, `hand-nitro-2.csv`).
 
 | Measure | React Native | Exact | Nitro UI | Sample |
 |---|---|---|---|---|
@@ -55,9 +63,9 @@ Every measurement was taken on one iPhone 17 Pro, with Release builds. Nitro UI 
 | Cold start, messages visible¹ | 250 ms | 150 ms | **110 ms** | 1 launch per app |
 | Cold start, screen complete¹ | 283 ms | 200 ms | **175 ms** | 1 launch per app |
 | During iOS's launch animation | white screen | messages already shown | messages already shown | — |
-| Warm launch, first frame² | 215 ms | 228 ms | **158 ms** | 20 launches per app, std dev < 3% |
-| Warm launch, messages visible³ (median) | 325 ms | 283 ms | **225 ms** | 10 launches per app |
-| Warm launch, screen complete³ (median) | 338 ms | 392 ms | **321 ms** | 10 launches per app |
+| Warm launch, first frame²·⁷ | 215 ms | 228 ms | 158 ms | 20 launches per app, std dev < 3% |
+| Warm launch, messages visible³·⁷ (median) | 325 ms | 283 ms | 225 ms | 10 launches per app |
+| Warm launch, screen complete³·⁷ (median) | 338 ms | 392 ms | 321 ms | 10 launches per app |
 | Hand scroll to message 1⁶ (from the first gesture) | 44.0 s | 15.5 s | **7.9 s** (9.3 s on a first run) | 1 run per app; Nitro UI: 2 |
 | Robot scroll to message 1⁴ | reached 1 time out of 3 | **reached 3 times out of 3** (92–97 s) | reached 0 times out of 3 | 3 runs per app |
 | Frames with a gap in the list, robot scroll⁵ | 0.4–0.9% | **0–0.1%** | 0.4–0.5% | 2 to 3 runs |
@@ -73,6 +81,7 @@ Every measurement was taken on one iPhone 17 Pro, with Release builds. Nitro UI 
 4. Bursts of gestures synthesized by XCTest: about 8 flings per second at 8,000 pt/s, capped at 800 flings, about 97 s.
 5. Frames, taken while the list is moving, where the message area holds almost no bubble.
 6. Up to the first frame that shows message 1. Once at the top, the finger kept flinging and the list bounced; that part is not counted. (Measured up to the end of the bounces, the earlier figures were 44.7 s and 18.3 s.) React Native's time is read from the ×4 part of the video, so it is accurate to about ±0.3 s.
+7. React Native and Exact were measured on iOS 27.0.1, Nitro UI on iOS 27.2.1, so these rows do not compare like with like. In Beto Moedano's same-day run on an iPhone Duo (iOS 27.3), the first frame comes at 119 ms for React Native, 193 ms for Exact and 138 ms for Nitro UI, and with this repo's script the screen is complete at 250, 367 and 283 ms.
 
 ### What the numbers say
 
@@ -80,13 +89,13 @@ Every measurement was taken on one iPhone 17 Pro, with Release builds. Nitro UI 
 - **Launch**: Exact shows its messages during iOS's launch animation, while React Native shows a white screen, then the messages. On a warm launch, React Native's first frame comes 13 ms earlier and its screen is complete about 50 ms earlier. Exact's edge is showing content during the animation, not being faster everywhere.
 - **Very fast scrolling**: Exact goes back through the 10,000 messages faster and with fewer gaps. React Native stays smooth, but travels less per fling.
 - **Idle CPU**: Nitro UI uses half as much as the other two. React Native gets to 3% thanks to the two patches in `rn/patches/`; without them, it sat at 7%, as did Nitro UI before its optimization pass.
-- **Nitro UI**: the smallest app, the fastest launch, cold and warm, and the fastest hand scroll, with its messages already shown during iOS's launch animation, like Exact. Its optimization pass bought that by loading in pages: the robot no longer reaches message 1 within its 800 flings, which the unoptimized version did twice out of two.
+- **Nitro UI**: the smallest app, the lowest idle CPU and the fastest hand scroll, with its messages already shown during iOS's launch animation, like Exact. On launch it is close to React Native, and the order depends on the measure (see the note at the top). Its optimization pass got there by loading in pages: the robot no longer reaches message 1 within its 800 flings, which the unoptimized version did twice out of two.
 
 ### Limits
 
 - **No hitch count**: Instruments kept losing its link to the phone during React Native's scrolls, so no comparison is published.
 - Cold start and the hand scroll rest on **a single run per app**.
-- Nitro UI was measured a month after the other two. Before its optimization pass, two hand-scroll runs of the same build took 6.8 s and 11.0 s: the finger's speed weighs a lot on that measure.
+- Nitro UI was measured three weeks after the other two. Before its optimization pass, two hand-scroll runs of the same build took 6.8 s and 11.0 s: the finger's speed weighs a lot on that measure.
 - The screen recording comes over USB at 60 frames/s at most, so every time read from it is accurate to about ±17 ms. During the robot's bursts, that stream drops to 16–30 frames/s, for every app.
 - The phone also has other apps installed. Measurements were taken with Do Not Disturb on and the phone plugged in.
 
