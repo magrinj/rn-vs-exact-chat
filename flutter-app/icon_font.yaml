@@ -1,0 +1,11 @@
+icon_font:
+  input_svg_dir: icons/
+  output_font_file: assets/fonts/app_icons.otf
+  output_class_file: lib/gen/app_icons.dart
+  class_name: AppIcons
+  font_name: AppIcons
+  format: true
+  recursive: true
+  # Every glyph source is a square whose side maps onto the em (see
+  # tool/outline_icons.py), so glyphs keep their margins and stay centered.
+  normalize: false
