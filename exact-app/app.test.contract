@@ -1,10 +1,9 @@
 // The transcript is a window of 200 messages (and their day separators) over the 10,000 stored
-// ones and the live ones; it opens at the newest, baked into the plan.
-test "opens at the newest window, baked: bubbles before any data arrives"
-  expect state feed.rows.length == 202
-  expect tree has "message-10000"
+// ones and the live ones; it opens at the newest, prepared when the app runs (not baked).
+test "opens at the newest window"
   clock data
   expect state feed.rows.length == 202
+  expect tree has "message-10000"
   expect state cursor == ""
 
 test "a new message arrives every second, under today's separator"

@@ -2,7 +2,7 @@ import { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { photos } from './data/photos';
-import { waves } from './data/waves';
+import { SHAPES, waves } from './data/waves';
 import { dayLabel, type DayRow, type MsgRow, type Row } from './chat';
 
 // Pre-rendered @3x from the former react-native-svg paths (scripts/build-rows.mjs):
@@ -78,7 +78,7 @@ function Bubble({ r }: { r: MsgRow }) {
       <View style={[bubble, s.voice]}>
         <Image source={IMG.play} style={s.play} transition={0} />
         <View style={s.wave}>
-          <Image source={waves[m.id]} style={s.waveImg} recyclingKey={r.key} transition={0} />
+          <Image source={waves[m.author][m.id % SHAPES]} style={s.waveImg} recyclingKey={r.key} transition={0} />
           <Text style={s.dur}>{fmtDur(m.duration!)}</Text>
         </View>
         <Meta r={r} />

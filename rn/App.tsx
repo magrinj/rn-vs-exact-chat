@@ -7,7 +7,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { KeyboardGestureArea, KeyboardProvider, KeyboardStickyView } from 'react-native-keyboard-controller';
 import { KeyboardAwareLegendList } from '@legendapp/list/keyboard';
 import type { LegendListRef } from '@legendapp/list/react-native';
-import { ALL, atLive, followArrival, initialWin, pageDown, pageUp, pushNow, randomIncoming, type Row, type Win } from './src/chat';
+import { atLive, end, followArrival, initialWin, nextIncoming, pageDown, pageUp, pushNow, rowsIn, type Row, type Win } from './src/chat';
 import { C, ChatRow, fixedSize, itemType } from './src/Row';
 import { photos } from './src/data/photos';
 
@@ -88,23 +88,23 @@ function Chat() {
   const listRef = useRef<LegendListRef>(null);
   const { bottom } = useSafeAreaInsets();
   const [win, setWin] = useState<Win>(initialWin);
-  // Bounded slice of ALL: an arrival costs O(window), never O(history).
-  const data = useMemo(() => ALL.slice(win.lo, win.hi), [win]);
+  // Bounded slice of the prepared rows: an arrival costs O(window), never O(history).
+  const data = useMemo(() => rowsIn(win), [win]);
 
   useEffect(() => {
     const t = setInterval(() => {
-      const prevLen = ALL.length;
-      pushNow('them', randomIncoming());
+      const prevEnd = end();
+      pushNow('them', nextIncoming());
       const nearEnd = listRef.current?.getState().isNearEnd ?? true;
-      setWin((w) => followArrival(w, prevLen, nearEnd)); // same object -> no render, no list work
+      setWin((w) => followArrival(w, prevEnd, nearEnd)); // same object -> no render, no list work
     }, 1000);
     return () => clearInterval(t);
   }, []);
 
   const onSend = useCallback((text: string) => {
-    const prevLen = ALL.length;
+    const prevEnd = end();
     pushNow('me', text);
-    setWin((w) => (w.hi === prevLen ? followArrival(w, prevLen, true) : initialWin()));
+    setWin((w) => (w.hi === prevEnd ? followArrival(w, prevEnd, true) : initialWin()));
     requestAnimationFrame(() => listRef.current?.scrollToEnd({ animated: true }));
   }, []);
 
@@ -153,7 +153,7 @@ function Chat() {
     maintainVisibleContentPosition: true,
     onStartReached,
     onEndReached,
-    onStartReachedThreshold: 1,
+    onStartReachedThreshold: 5, // ask for older messages while still 5 screens away
     onEndReachedThreshold: 1,
     keyboardDismissMode: 'interactive' as const,
   };

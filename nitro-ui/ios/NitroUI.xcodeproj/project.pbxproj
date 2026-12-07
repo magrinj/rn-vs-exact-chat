@@ -10,11 +10,13 @@
 		B8A55E013070000000000002 /* NitroUIFramework.c in Sources */ = {isa = PBXBuildFile; fileRef = B8A55E023070000000000002 /* NitroUIFramework.c */; settings = {COMPILER_FLAGS = "-w -fno-modules -DSTATIC_HERMES -DNDEBUG -fno-strict-aliasing -fno-strict-overflow -I\"$(NITRO_PROJECT_ROOT)/.nitro/native/nitro-hermes/Generated/include\" -I\"$(NITRO_PROJECT_ROOT)/.nitro/native/nitro-hermes/hermes/include\" -I\"$(NITRO_PROJECT_ROOT)/.nitro/native/nitro-ui-runtime/Sources/NitroUIRuntimeCxx/include\""; }; };
 		B8A55E013070000000000001 /* NitroUIImages.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B8A55E023070000000000001 /* NitroUIImages.xcassets */; };
 		B85AAA02305B23CA002C8DF6 /* NitroUIApp in Frameworks */ = {isa = PBXBuildFile; productRef = B85AAA01305B23CA002C8DF6 /* NitroUIApp */; };
+		B8D47A013080000000000001 /* messages.json in Resources */ = {isa = PBXBuildFile; fileRef = B8D47A023080000000000001 /* messages.json */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		B8A55E023070000000000002 /* NitroUIFramework.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = NitroUIFramework.c; sourceTree = DERIVED_FILE_DIR; };
 		B8A55E023070000000000001 /* NitroUIImages.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = NitroUIImages.xcassets; sourceTree = DERIVED_FILE_DIR; };
+		B8D47A023080000000000001 /* messages.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "../data/messages.json"; sourceTree = "<group>"; };
 		AABBCCDD0000000000000001 = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "../.nitro/NitroUI.xcconfig"; sourceTree = "<group>"; };
 		B85AA9E8305B1D50002C8DF6 /* NitroUI.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "NitroUI.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -55,6 +57,7 @@
 			children = (
 				B8A55E023070000000000002 /* NitroUIFramework.c */,
 				B8A55E023070000000000001 /* NitroUIImages.xcassets */,
+				B8D47A023080000000000001 /* messages.json */,
 				B85AA9EA305B1D50002C8DF6 /* NitroUI */,
 				B85AA9E9305B1D50002C8DF6 /* Products */,
 			);
@@ -135,6 +138,7 @@
 			isa = PBXResourcesBuildPhase;
 			files = (
 				B8A55E013070000000000001 /* NitroUIImages.xcassets in Resources */,
+				B8D47A013080000000000001 /* messages.json in Resources */,
 			);
 		};
 /* End PBXResourcesBuildPhase section */

@@ -5,7 +5,6 @@ import {
   type ListItem, type ListRenderers, type TextInputRef, type ViewRef,
 } from 'nitro-ui-renderer'
 import { TextMeasure } from 'app-textmeasure'
-import { DATA_JSON } from './generated/rows'
 import { PHOTOS, PHOTO_RATIOS } from './generated/photos'
 import back from './assets/icons/back.svg'
 import camera from './assets/icons/camera.svg'
@@ -38,8 +37,8 @@ const HAIRLINE = 0x0000002e
 const WAVES = [wave0, wave1, wave2, wave3, wave4, wave5]
 const PHOTO_W = 250
 const FONT = 17
-// Exact row heights (no self-sizing while scrolling). Text heights are baked at build time for one screen
-// width (scripts/bake-heights.sh) and measured natively, exactly like <Text>, on any other width.
+// Exact row heights (no self-sizing while scrolling). Text heights are measured natively, exactly like <Text>,
+// when their rows are first shown.
 const measurer = new TextMeasure()
 const BUBBLE_MAX = Math.floor(0.8 * (measurer.screenWidth - 28)) // row padding 14 + 14
 const TEXT_W = BUBBLE_MAX - 18 // bubble padding 9 + 9
@@ -47,7 +46,9 @@ const CAPTION_W = PHOTO_W - 12 // photo bubble inner width minus caption padding
 
 type Msg = { id: number; me: boolean; time: string; text?: string; photo?: number; duration?: number; first: boolean }
 type Rows = { day: number; text: Msg; photo: Msg; voice: Msg }
-// A prepared row (scripts/prepare-data.ts): [3, dayNumber] or [kind, id, me, "HH:MM", payload, first, caption?]
+// A prepared row: [3, dayNumber] or [kind, id, me, "HH:MM", payload, first, caption?]
+//   text: [0, id, me, "HH:MM", text, first]  photo: [1, id, me, "HH:MM", photoNumber, first, caption?]
+//   voice: [2, id, me, "HH:MM", seconds, first]
 type Row = (string | number)[]
 
 // ---------- formatting (cheap, no Intl) ----------
@@ -79,9 +80,47 @@ const SPACER_OUT = '\u2007\u2007\u2007\u2007\u2007\u2007\u2800'
 const withSpacer = (msg: Msg) => msg.text + (msg.me ? SPACER_OUT : SPACER_IN)
 
 // ---------- data ----------
-const DATA = JSON.parse(DATA_JSON) as { rows: Row[]; incoming: number[]; baked: { width: number; heights: number[] }; samples: number[] }
-/** The whole transcript, then the live rows (append-only). */
-const ROWS = DATA.rows
+// The messages ship unchanged in the app bundle and are read at launch, like a local database.
+type Message = { id: number; author: 'me' | 'them'; timestamp: string; type: 'text' | 'photo' | 'voice'; text?: string; photo?: string; duration?: number }
+const MESSAGES = JSON.parse(measurer.readBundleFile('messages.json')) as Message[]
+const fileDay = (m: Message) => dayNumber(Date.parse(m.timestamp) / 1000)
+/** Whole days added to the file's dates so that its last day is yesterday. */
+const SHIFT = dayNumber(wallNow()) - 1 - fileDay(MESSAGES[MESSAGES.length - 1]!)
+
+// Rows are prepared a page at a time, newest first. Row k < 0 is history[-1 - k] (the file, nearest first);
+// row k >= 0 is live[k] (messages that arrived since launch). Heights live beside the rows, NaN until measured.
+const history: Row[] = [], historyH: number[] = []
+const live: Row[] = [], liveH: number[] = []
+const rowAt = (k: number) => (k < 0 ? history[-1 - k] : live[k])!
+const heightAt = (k: number) => (k < 0 ? historyH[-1 - k] : liveH[k])!
+const setHeight = (k: number, h: number) => { if (k < 0) historyH[-1 - k] = h; else liveH[k] = h }
+const firstRow = () => -history.length
+const endRow = () => live.length
+/** Messages [0, unprepared) of the file have no rows yet. */
+let unprepared = MESSAGES.length
+
+const hasText = (r: Row) => r[0] === 0 || (r[0] === 1 && r[6] !== undefined)
+/** Prepares older messages of the file until row `k` exists, or the file is exhausted. */
+function prepareTo(k: number) {
+  while (firstRow() > k && unprepared > 0) {
+    const i = --unprepared
+    const m = MESSAGES[i]!, prev = MESSAGES[i - 1]
+    const day = fileDay(m)
+    const newDay = prev === undefined || fileDay(prev) !== day
+    const me = m.author === 'me' ? 1 : 0
+    const first = newDay || prev.author !== m.author ? 1 : 0
+    const time = clock(Date.parse(m.timestamp) / 1000)
+    let r: Row
+    if (m.type === 'text') r = [0, m.id, me, time, m.text!, first]
+    else if (m.type === 'voice') r = [2, m.id, me, time, m.duration!, first]
+    else {
+      const photo = Number(m.photo!.match(/\d+/)![0])
+      r = m.text === undefined ? [1, m.id, me, time, photo, first] : [1, m.id, me, time, photo, first, m.text]
+    }
+    history.push(r); historyH.push(hasText(r) ? NaN : 0)
+    if (newDay) { history.push([3, day + SHIFT]); historyH.push(0) }
+  }
+}
 
 const msgOf = (r: Row): Msg => {
   const m: Msg = { id: r[1] as number, me: r[2] === 1, time: r[3] as string, first: r[5] === 1 }
@@ -90,50 +129,29 @@ const msgOf = (r: Row): Msg => {
   else m.duration = r[4] as number
   return m
 }
-const hasText = (r: Row) => r[0] === 0 || (r[0] === 1 && r[6] !== undefined)
 const textOf = (r: Row) => ((r[0] === 0 ? r[4] : r[6]) as string) + (r[2] === 1 ? SPACER_OUT : SPACER_IN)
 const photoHeight = (n: number) => Math.round(PHOTO_W * PHOTO_RATIOS[n]!)
 
-/** Measures the texts of rows [lo, hi) that have no height in `hs` yet: two native calls at most. */
-function measureInto(hs: number[], lo: number, hi: number) {
+/** Measures the texts of rows [lo, hi) that have no height yet: two native calls at most. */
+function measureInto(lo: number, hi: number) {
   const texts: number[] = [], captions: number[] = []
-  for (let k = lo; k < hi; k++) if (Number.isNaN(hs[k])) (ROWS[k]![0] === 0 ? texts : captions).push(k)
-  if (texts.length > 0) measurer.heights(texts.map((k) => textOf(ROWS[k]!)), FONT, TEXT_W).forEach((h, i) => { hs[texts[i]!] = h })
-  if (captions.length > 0) measurer.heights(captions.map((k) => textOf(ROWS[k]!)), FONT, CAPTION_W).forEach((h, i) => { hs[captions[i]!] = h })
+  for (let k = lo; k < hi; k++) if (Number.isNaN(heightAt(k))) (rowAt(k)[0] === 0 ? texts : captions).push(k)
+  if (texts.length > 0) measurer.heights(texts.map((k) => textOf(rowAt(k))), FONT, TEXT_W).forEach((h, i) => setHeight(texts[i]!, h))
+  if (captions.length > 0) measurer.heights(captions.map((k) => textOf(rowAt(k))), FONT, CAPTION_W).forEach((h, i) => setHeight(captions[i]!, h))
 }
-const unmeasured = () => ROWS.map((r) => (hasText(r) ? NaN : 0))
-
-// Regenerate the baked heights: launch with -BakeTextHeights, then scripts/bake-heights.sh copies the file.
-if (measurer.hasLaunchArgument('-BakeTextHeights')) {
-  const hs = unmeasured()
-  measureInto(hs, 0, ROWS.length)
-  measurer.writeDocument('text-heights.json', JSON.stringify({ width: measurer.screenWidth, rows: ROWS.length, heights: hs }))
-}
-
-/** Baked heights are used only on their width, and only if a live measurement of a few samples agrees exactly. */
-function bakedFits(): boolean {
-  const { baked, samples } = DATA
-  if (baked.width !== measurer.screenWidth || samples.length === 0) return false
-  return samples.every((k) => {
-    const r = ROWS[k]!
-    return measurer.heights([textOf(r)], FONT, r[0] === 0 ? TEXT_W : CAPTION_W)[0] === baked.heights[k]
-  })
-}
-/** Text height per row; NaN until measured (only when the baked heights do not fit this screen). */
-const textH: number[] = bakedFits() ? DATA.baked.heights : unmeasured()
 
 function itemAt(k: number): ListItem<Rows> {
-  const r = ROWS[k]!
+  const r = rowAt(k)
   if (r[0] === 3) return { type: 'day', key: 'd' + r[1], data: r[1] as number, height: 40 }
   const msg = msgOf(r)
   const top = msg.first ? 6 : 2
   const key = '' + msg.id
   if (msg.photo !== undefined) {
-    const caption = msg.text === undefined ? 0 : 5 + 4 + textH[k]!
+    const caption = msg.text === undefined ? 0 : 5 + 4 + heightAt(k)
     return { type: 'photo', key, data: msg, height: top + 6 + photoHeight(msg.photo) + caption }
   }
   if (msg.duration !== undefined) return { type: 'voice', key, data: msg, height: top + 54 }
-  return { type: 'text', key, data: msg, height: top + 6 + 7 + textH[k]! }
+  return { type: 'text', key, data: msg, height: top + 6 + 7 + heightAt(k) }
 }
 
 // Rows never change once created, so a retained row is equal by identity: no rebinding on a page load.
@@ -147,29 +165,32 @@ const source = createListDataSource<Rows>({
 })
 
 // ---------- window ----------
-// The list holds a bounded window [lo, hi) of ROWS, so an arrival or a page costs O(window), never
+// The list holds a bounded window [lo, hi) of the rows, so an arrival or a page costs O(window), never
 // O(history): with all 10,222 rows in the list, every arrival re-diffed and re-laid-out the whole
 // transcript (~50 ms of main thread per second, see DIARY.md). List has no onStartReached, so a page
 // loads when a row near an edge of the window is bound; the renderer patch keeps the reading position
 // when rows come or go above the viewport.
 const INITIAL = 200, PAGE = 300, MAX = 900, EDGE = 150
-const win = { lo: Math.max(0, ROWS.length - INITIAL), hi: ROWS.length }
-const atLiveEnd = () => win.hi === ROWS.length
+prepareTo(-INITIAL)
+const win = { lo: Math.max(firstRow(), -INITIAL), hi: endRow() }
+const atLiveEnd = () => win.hi === endRow()
+const hasOlder = () => win.lo > firstRow() || unprepared > 0
 function showWindow() {
-  measureInto(textH, win.lo, win.hi)
+  measureInto(win.lo, win.hi)
   const items: ListItem<Rows>[] = []
   for (let k = win.lo; k < win.hi; k++) items.push(itemAt(k))
   source.replaceData(items)
 }
 function pageUp() {
-  if (win.lo === 0) return
-  win.lo = Math.max(0, win.lo - PAGE)
+  if (!hasOlder()) return
+  prepareTo(win.lo - PAGE) // the older page is prepared only now
+  win.lo = Math.max(firstRow(), win.lo - PAGE)
   win.hi = Math.min(win.hi, win.lo + MAX) // drop rows far below the viewport
   showWindow()
 }
 function pageDown() {
   if (atLiveEnd()) return
-  win.hi = Math.min(ROWS.length, win.hi + PAGE)
+  win.hi = Math.min(endRow(), win.hi + PAGE)
   win.lo = Math.max(win.lo, win.hi - MAX) // drop rows far above the viewport
   showWindow()
 }
@@ -181,7 +202,7 @@ let pagingReady = false
 function bound(index: number) {
   if (!pagingReady) return
   if (nextPage !== undefined) return
-  if (index < EDGE && win.lo > 0) nextPage = pageUp
+  if (index < EDGE && hasOlder()) nextPage = pageUp
   else if (index >= win.hi - win.lo - EDGE && !atLiveEnd()) nextPage = pageDown
   else return
   // Never change the data source while the list is binding a cell.
@@ -190,21 +211,30 @@ function bound(index: number) {
 showWindow()
 
 // ---------- live messages ----------
-let lastMsgRow = ROWS.length - 1 // the last row is always a message
-let lastDay = (() => { let k = lastMsgRow; while (ROWS[k]![0] !== 3) k--; return ROWS[k]![1] as number })()
-let nextId = (ROWS[lastMsgRow]![1] as number) + 1
-/** Appends a live message (and its day row if the day changed); returns the index of its first new row. */
-function pushLive(me: boolean, kind: 0 | 1 | 2, payload: string | number): number {
-  const t = wallNow(), day = dayNumber(t), start = ROWS.length
+let lastMsgRow = -1 // the last row of the file is always a message
+let lastDay = fileDay(MESSAGES[MESSAGES.length - 1]!) + SHIFT
+let nextId = MESSAGES[MESSAGES.length - 1]!.id + 1
+/** Appends a live text message, dated now (and today's day row if the day changed). Returns its first new row. */
+function pushLive(me: boolean, text: string): number {
+  const t = wallNow(), day = dayNumber(t), start = endRow()
   const newDay = day !== lastDay
-  if (newDay) { ROWS.push([3, day]); textH.push(0) }
-  const first = newDay || (ROWS[lastMsgRow]![2] === 1) !== me ? 1 : 0
-  ROWS.push([kind, nextId++, me ? 1 : 0, clock(t), payload, first])
-  textH.push(kind === 0 ? NaN : 0)
-  measureInto(textH, ROWS.length - 1, ROWS.length)
+  if (newDay) { live.push([3, day]); liveH.push(0) }
+  const first = newDay || (rowAt(lastMsgRow)[2] === 1) !== me ? 1 : 0
+  live.push([0, nextId++, me ? 1 : 0, clock(t), text, first])
+  liveH.push(NaN)
+  measureInto(endRow() - 1, endRow())
   lastDay = day
-  lastMsgRow = ROWS.length - 1
+  lastMsgRow = endRow() - 1
   return start
+}
+/** The k-th incoming message carries the text of the k-th text message written by "them" in the file. */
+let replay = 0
+function nextIncomingText(): string {
+  for (;;) {
+    const m = MESSAGES[replay]!
+    replay = (replay + 1) % MESSAGES.length
+    if (m.author === 'them' && m.type === 'text') return m.text!
+  }
 }
 
 // ---------- "am I at the bottom?" without scroll events ----------
@@ -213,7 +243,7 @@ function pushLive(me: boolean, kind: 0 | 1 | 2, payload: string | number): numbe
 const rowViews = new Map<string, ViewRef>()
 let listBox: ViewRef | null = null
 function isAtBottom(): boolean {
-  const row = rowViews.get('' + ROWS[lastMsgRow]![1])
+  const row = rowViews.get('' + rowAt(lastMsgRow)[1])
   if (!row || !listBox) return false
   const r = row.getFrameInWindow()
   const l = listBox.getFrameInWindow()
@@ -350,8 +380,8 @@ const renderers: ListRenderers<Rows> = {
 type Anchor = { type: keyof Rows; key: string; alignment: number }
 const TYPES = ['text', 'photo', 'voice'] as const
 const anchorFor = (k: number, flip = false): Anchor => ({
-  type: TYPES[ROWS[k]![0] as 0 | 1 | 2],
-  key: '' + ROWS[k]![1],
+  type: TYPES[rowAt(k)[0] as 0 | 1 | 2],
+  key: '' + rowAt(k)[1],
   // ponytail: List only re-anchors when the anchor prop changes; nudging alignment forces it for the same row.
   alignment: flip ? 0.999999 : 1,
 })
@@ -457,36 +487,30 @@ export function App() {
   const actions = useMemo(() => {
     let flip = false
     const pinBottom = () => { flip = !flip; setAnchor(anchorFor(lastMsgRow, flip)) }
-    const append = (me: boolean, kind: 0 | 1 | 2, payload: string | number) => {
+    const append = (me: boolean, text: string) => {
       const follow = me || isAtBottom()
-      const live = atLiveEnd()
-      const start = pushLive(me, kind, payload)
-      if (live && (follow || win.hi - win.lo < MAX + PAGE)) {
+      const atEnd = atLiveEnd()
+      const start = pushLive(me, text)
+      if (atEnd && (follow || win.hi - win.lo < MAX + PAGE)) {
         // Window at the live end: append the new rows (O(window)); at the bottom, drop old rows far above.
-        for (let k = start; k < ROWS.length; k++) source.insertItem(source.itemCount, itemAt(k))
-        win.hi = ROWS.length
+        for (let k = start; k < endRow(); k++) source.insertItem(source.itemCount, itemAt(k))
+        win.hi = endRow()
         if (win.hi - win.lo >= MAX + PAGE) { win.lo = win.hi - MAX; showWindow() }
       } else if (me) {
         // Sending while reading far up: jump to the newest rows.
-        win.hi = ROWS.length
-        win.lo = Math.max(0, win.hi - INITIAL)
+        win.hi = endRow()
+        win.lo = Math.max(firstRow(), win.hi - INITIAL)
         showWindow()
       }
       // Otherwise the reader is in the history: the arrival does not touch the list (a page brings it later).
       if (follow) pinBottom()
     }
-    return { pinBottom, append, send: (text: string) => append(true, 0, text) }
+    return { pinBottom, append, send: (text: string) => append(true, text) }
   }, [])
 
-  // A new incoming message every second; we only follow it when already at the bottom.
+  // A new incoming text message every second; we only follow it when already at the bottom.
   useEffect(() => {
-    let n = 0
-    const timer = setInterval(() => {
-      n++
-      if (n % 9 === 0) actions.append(false, 1, 1 + (n % 30))
-      else if (n % 13 === 0) actions.append(false, 2, 3 + (n % 40))
-      else actions.append(false, 0, ROWS[DATA.incoming[(n * 7919) % DATA.incoming.length]!]![4] as string)
-    }, 1000)
+    const timer = setInterval(() => actions.append(false, nextIncomingText()), 1000)
     return () => clearInterval(timer)
   }, [actions])
 

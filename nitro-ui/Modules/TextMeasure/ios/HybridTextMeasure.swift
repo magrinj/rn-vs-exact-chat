@@ -25,12 +25,10 @@ final class HybridTextMeasure: HybridTextMeasureSpec {
     }
   }
 
-  func hasLaunchArgument(name: String) throws -> Bool {
-    return ProcessInfo.processInfo.arguments.contains(name)
-  }
-
-  func writeDocument(name: String, contents: String) throws {
-    let directory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-    try contents.write(to: directory.appendingPathComponent(name), atomically: true, encoding: .utf8)
+  func readBundleFile(name: String) throws -> String {
+    guard let url = Bundle.main.url(forResource: name, withExtension: nil) else {
+      throw NSError(domain: "TextMeasure", code: 1, userInfo: [NSLocalizedDescriptionKey: "\(name) is not in the app bundle"])
+    }
+    return try String(contentsOf: url, encoding: .utf8)
   }
 }

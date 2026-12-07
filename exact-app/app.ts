@@ -1,5 +1,6 @@
 import type { Answer, Result, Sources } from './app.contract.d.ts';
-import messages from './data/messages.json';
+// The messages file's text, as a string: it is parsed here, when the app runs, never by the build.
+import messagesText from './data/messages-text.ts';
 import ratios from './data/ratios.json';
 
 export const grants = '';
@@ -19,8 +20,7 @@ const pad = (s: string, mine: boolean) => s + NBSP.repeat(mine ? 14 : 10);
 const two = (n: number) => (n < 10 ? '0' : '') + n;
 // Times are wall-clock ms: the data's timestamps are local times written with a Z (nobody writes
 // between midnight and 7am), so they are read with UTC getters. Day labels are the view's (they
-// depend on today's date); every row here is the same whatever the date, so the first window
-// is baked into the plan.
+// depend on today's date). Rows are made when the app runs, a window at a time: none at build.
 const hhmm = (at: number) => { const d = new Date(at); return `${two(d.getUTCHours())}:${two(d.getUTCMinutes())}`; };
 
 // A voice note's waveform: 30 bars, heights seeded by the message id, as one SVG path.
@@ -51,7 +51,7 @@ function toRow(m: Msg, at: number): Row {
 
 // One sequence: the 10,000 stored messages, then the live ones. A live message is stored on the
 // data's calendar (the day after the last stored one), since the view moves every day alike.
-const all = messages as Msg[];
+const all: Msg[] = JSON.parse(messagesText);
 const live: Entry[] = [];
 const ats: number[] = [];
 const total = () => all.length + live.length;
@@ -91,7 +91,17 @@ function feed(cursor: string): Result<'feed'> {
 }
 
 let nextId = 100001, pool = 0;
-let incomingTexts: string[] | undefined;
+// The k-th arrival carries the k-th text "them" wrote, in file order, from the first again once
+// the file is exhausted. The scan resumes where the last one stopped: an arrival never reads the
+// history again.
+function nextIncomingText(): string {
+  for (let i = 0; i < all.length; i++) {
+    const m = all[pool];
+    pool = (pool + 1) % all.length;
+    if (m.author === 'them' && m.type === 'text') return m.text!;
+  }
+  return '';
+}
 // `now` is the epoch, `offset` the zone's minutes east: the message lands at the wall-clock time,
 // moved back by the same whole days the view moves the stored ones forward.
 function push(author: string, text: string, now: number, offset: number) {
@@ -103,10 +113,7 @@ function push(author: string, text: string, now: number, offset: number) {
 
 const sources: Sources = {
   feed: ([cursor]) => feed(cursor),
-  incoming: ([now, offset]) => {
-    incomingTexts ??= all.filter((m) => m.author === 'them' && m.type === 'text').map((m) => m.text!);
-    return push('them', incomingTexts[pool++ % incomingTexts.length], now, offset);
-  },
+  incoming: ([now, offset]) => push('them', nextIncomingText(), now, offset),
   sendMessage: ([text, now, offset]) => push('me', text, now, offset),
 };
 export const answer: Answer = (source, args, store, storage, native) => sources[source](args, store, storage, native);
