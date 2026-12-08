@@ -10,6 +10,7 @@ launches: for every tap on an icon,
   visible     first frame whose transcript band has 50 % of the detail of the settled screen: messages are on screen,
               possibly still fading in
   complete    first frame with 90 % of it: the screen as it settles
+  at_30, at_70, at_95   the same at 30, 70 and 95 %
   Detail = mean |frame - 9x9 box blur| over the transcript band (y 20-80 %), measured against the frame REF seconds
   after the transition starts. Frames come at up to 60/s, so each time is good to about +-17 ms.
 scrolls: track.py on the part of the film between the start and the end of each robot stream.
@@ -89,6 +90,9 @@ def launch(t):
     return {"app": t["app"], "round": t["round"], "kind": "first since reboot" if t["round"] == 0 else "warm",
             "at": round(f0, 3), "press_to_finger": round((rows[finger][0] - t["down"]) * 1000),
             "transition": ms(t0), "visible": ms(ts[iv]) if iv is not None else None, "complete": ms(ts[ic]) if ic is not None else None,
+            # the same reading at other shares of the settled detail, to show how much the answer depends on the line drawn
+            **{f"at_{round(100 * x)}": ms(next((ts[k] for k in range(k0, len(e)) if e[k] >= x * ref), None)) for x in (0.3, 0.7, 0.95)},
+            "settled_detail": round(ref, 1), "lowest_detail": round(min(e[k] for k in after) / ref, 2),
             # time without any frame just before the one that shows the messages: they may have come that much earlier
             "gap_before_visible": round((ts[iv] - ts[iv - 1]) * 1000) if iv else None, "note": note}
 
@@ -119,7 +123,8 @@ if "scrolls" in todo:
         get = lambda pattern: (m := re.search(pattern, summary)) and m[1]
         res.append({"app": s["app"], "round": s["round"], "seconds_to_message_1": get(r"\(([\d.]+) s after the start\)"),
                     "readable_frames": get(r"scroll: (\d+) of"), "frames": get(r"of (\d+) \("),
-                    "gone_by_between_readable_%": get(r"between them: (\d+)%"), "jumps": get(r"jumps: (.*)$"),
+                    "gone_by_between_readable_%": get(r"between them: (\d+)%"), "stops": get(r"stops: (\d+) for"),
+                    "seconds_stopped": get(r"stops: \d+ for ([\d.]+) s"), "jumps": get(r"jumps: (.*)$"),
                     "robot": s["robot"], "track": summary})
         print(f"  {s['app']} round {s['round']}: {summary}", flush=True)
     table("scrolls", res)

@@ -13,9 +13,9 @@ Files in this folder:
 
 - `session-log.txt`: every action of the film, with the time of the clock the film uses (seconds since the Mac started).
 - `screen.csv`: one line per frame of the film (time on that clock, share of green bubbles, share of white, change from the previous frame). The film's first frame is at 38955.9279.
-- `launches.csv`: one line per launch, cut from the film by `bench/session.py`. Times are in ms after the frame where the icon darkens under the finger; `at` is that frame's time in the film, in seconds.
+- `launches.csv`: one line per launch, cut from the film by `bench/session.py`. Times are in ms after the frame where the icon darkens under the finger; `at` is that frame's time in the film, in seconds. `visible` and `complete` are the 50% and 90% frames of the protocol, `at_30`, `at_70` and `at_95` the same for other shares.
 - `scrolls.csv` and `scroll-<app>-<round>.track.csv`: one line per robot scroll, and for each scroll the frames on which messages were identified (time in the film, lowest, highest and middle message shown).
-
+- `metric-log.txt` and `idle-log.txt`: what the launch metric and the rest runs printed, with the paths of the Mac removed. `python3 bench/summary.py bench/results/2026-12-07` writes the tables below from the files of this folder.
 - Three clips cut from the film by `bench/clips.py`, with nothing picked by eye:
   - `nitro-jumps.mp4`: the three jumps of Nitro UI's list, each at real speed, then 8 times slower.
   - `launch-side-by-side.mp4`: each app's median launch, lined up on the frame where the icon darkens, 8 times slower.
@@ -23,20 +23,23 @@ Files in this folder:
 
 The film itself (2.8 GB) is not in the repository.
 
+Positions used in the Device Hub window (screen points of the Mac, window of 1695 × 1021 points at 9, 41): the robot drags at x 875 from y 344 to y 776; the icons are at 876, 298 (React Native), 796, 298 (Exact) and 716, 298 (Nitro UI).
+
 <!-- tables: written by bench/summary.py -->
 ## Medians (lowest and highest run in brackets)
 
 | Measure | React Native | Exact | Nitro UI | Runs per app |
 |---|---|---|---|---|
 | Warm launch, first frame | 119 ms (117–122) | 130 ms (127–140) | 145 ms (142–151) | 20 |
-| Launch from a tap on the icon, messages visible | 317 ms (300–384) | 284 ms (266–334) | 284 ms (266–300) | 12 |
-| Launch from a tap on the icon, screen complete | 334 ms (317–384) | 368 ms (350–417) | 384 ms (366–400) | 12 |
-| First launch after the reboot, messages visible | 450 ms | 367 ms | 417 ms | 1 |
-| First launch after the reboot, screen complete | 500 ms | 451 ms | 451 ms | 1 |
+| Launch from a tap on the icon, 50 % of the settled detail | 317 ms (300–384) | 284 ms (266–334) | 284 ms (266–300) | 12 |
+| Launch from a tap on the icon, 90 % of the settled detail | 334 ms (317–384) | 368 ms (350–417) | 384 ms (366–400) | 12 |
+| First launch after the reboot, 50 % of the settled detail | 450 ms | 367 ms | 417 ms | 1 |
 | CPU at rest | 2.7% | 3.9% (3.8–4.0) | 1.3% | 2, 2, 1 |
 | Memory at rest, at the end of the run | 68 MB | 28 MB (27–28) | 61 MB | 2, 2, 1 |
 | Robot scroll, time to message 1 | 17.1 s (14.0–21.5) | 13.1 s (12.8–20.0) | 11.1 s (6.6–12.6) | 5 |
-| Robot scroll, frames with readable messages | 58% (45–66) | 97% (96–98) | 97% (97–98) | 5 |
+| Robot scroll, stops per pass | 5 (2–9) | 1 (1–8) | 0 | 5 |
+| Robot scroll, time stopped per pass | 5.4 s (2.0–9.0) | 1.1 s (0.9–8.1) | 0.0 s | 5 |
+| Robot scroll, frames with readable messages | 58% (45–67) | 98% (97–98) | 98% (97–99) | 5 |
 | Robot scroll, conversation gone by between readable frames | 84% (78–91) | 6% (4–6) | 2% (1–4) | 5 |
 | Robot scroll, passes with a jump | 0 of 5 | 0 of 5 | 3 of 5 | 5 |
 
@@ -50,37 +53,42 @@ The film itself (2.8 GB) is not in the repository.
 
 ## Launch from a tap on the icon (one film, ms after the frame where the icon darkens under the finger)
 
-| App | Launch | Transition starts | Messages visible | Screen complete |
+"50 %" and "90 %" are the first frames whose transcript has that share of the detail of the settled screen.
+
+| App | Launch | Transition starts | 50 % of the settled detail | 90 % |
 |---|---|---|---|---|
 | React Native | first since the reboot | 167 | 450 | 500 |
 | Exact | first since the reboot | 167 | 367 | 451 |
 | Nitro UI | first since the reboot | 251 | 417 | 451 |
 | React Native | warm, transition starts | [150, 167, 167, 150, 167, 167, 150, 167, 167, 167, 150, 167] | median 167 | 150–167 |
-| React Native | warm, messages visible | [317, 366, 317, 317, 300, 317, 366, 384, 317, 317, 300, 318] | median 317 | 300–384 |
-| React Native | warm, screen complete | [317, 383, 334, 317, 333, 334, 366, 384, 333, 334, 317, 334] | median 334 | 317–384 |
+| React Native | warm, 50 % | [317, 366, 317, 317, 300, 317, 366, 384, 317, 317, 300, 318] | median 317 | 300–384 |
+| React Native | warm, 90 % | [317, 383, 334, 317, 333, 334, 366, 384, 333, 334, 317, 334] | median 334 | 317–384 |
 | Exact | warm, transition starts | [150, 150, 183, 167, 167, 167, 150, 167, 167, 150, 150, 167] | median 167 | 150–183 |
-| Exact | warm, messages visible | [284, 266, 334, 301, 285, 300, 284, 283, 300, 283, 267, 300] | median 284 | 266–334 |
-| Exact | warm, screen complete | [367, 350, 417, 384, 368, 383, 367, 366, 383, 366, 351, 383] | median 368 | 350–417 |
+| Exact | warm, 50 % | [284, 266, 334, 301, 285, 300, 284, 283, 300, 283, 267, 300] | median 284 | 266–334 |
+| Exact | warm, 90 % | [367, 350, 417, 384, 368, 383, 367, 366, 383, 366, 351, 383] | median 368 | 350–417 |
 | Nitro UI | warm, transition starts | [167, 167, 167, 183, 150, 167, 167, 167, 167, 167, 150, 183] | median 167 | 150–183 |
-| Nitro UI | warm, messages visible | [284, 283, 284, 300, 266, 283, 284, 284, 283, 284, 267, 283] | median 284 | 266–300 |
-| Nitro UI | warm, screen complete | [384, 383, 384, 400, 366, 383, 384, 384, 383, 384, 367, 383] | median 384 | 366–400 |
+| Nitro UI | warm, 50 % | [284, 283, 284, 300, 266, 283, 284, 284, 283, 284, 267, 283] | median 284 | 266–300 |
+| Nitro UI | warm, 90 % | [384, 383, 384, 400, 366, 383, 384, 384, 383, 384, 367, 383] | median 384 | 366–400 |
 
-Same launches, counted from the first frame of the transition (the time zero of the 4 December session):
+Median of the warm launches for other shares of the settled detail. React Native's messages appear in one step;
+Exact's and Nitro UI's are in the window from the start and follow the fade of iOS's opening animation,
+so their times are those of that animation, and the order of the apps depends on the share asked for:
 
-| App | Measure | Median | Range |
+| Share of the settled detail | React Native | Exact | Nitro UI |
 |---|---|---|---|
-| React Native | messages visible | 150 | 133–217 |
-| React Native | screen complete | 167 | 166–217 |
-| Exact | messages visible | 133 | 116–151 |
-| Exact | screen complete | 216 | 199–234 |
-| Nitro UI | messages visible | 117 | 100–117 |
-| Nitro UI | screen complete | 217 | 200–217 |
+| 30 % | 317 ms | 250 ms | 250 ms |
+| 50 % | 317 ms | 284 ms | 284 ms |
+| 70 % | 317 ms | 318 ms | 317 ms |
+| 90 % | 334 ms | 368 ms | 384 ms |
+| 95 % | 350 ms | 384 ms | 400 ms |
 
-Longest time without a frame just before the one that shows the messages: 17 ms.
+Detail of the settled screen (mean difference between the picture and its blur, on a 0 to 255 scale): React Native 12.1, Exact 14.7, Nitro UI 15.3. During the transition the detail falls to 0.06 to 0.20 of it; the reading starts once it is under 0.25.
+
+Longest time without a frame just before the 50 % frame: 17 ms.
 
 ## At rest, 65 s at the newest message, one incoming message per second (Instruments, Activity Monitor)
 
-| App | CPU (%), one value per run | Memory at 10 s (MB) | Memory at 35 s | Memory at the end |
+| App | CPU (% of one core), one value per run | Memory at 10 s (MB) | Memory at 35 s | Memory at the end |
 |---|---|---|---|---|
 | React Native | [2.7, 2.7] | [57, 57] | [59, 60] | [68, 68] |
 | Exact | [3.8, 4.0] | [26, 27] | [27, 28] | [27, 28] |
@@ -88,20 +96,20 @@ Longest time without a frame just before the one that shows the messages: 17 ms.
 
 ## Robot scroll to message 1 (one film; round 0 is the launch that follows the reboot)
 
-| App | Round | Seconds to message 1 | Frames with readable messages | Conversation gone by between readable frames | Jumps |
-|---|---|---|---|---|---|
-| React Native | 0 | 18.1 | 589 of 983 (59%) | 84% | none |
-| React Native | 1 | 21.5 | 774 of 1158 (66%) | 78% | none |
-| React Native | 2 | 14.0 | 347 of 765 (45%) | 91% | none |
-| React Native | 3 | 17.1 | 541 of 926 (58%) | 84% | none |
-| React Native | 4 | 17.1 | 499 of 928 (53%) | 88% | none |
-| Exact | 0 | 16.0 | 853 of 868 (98%) | 4% | none |
-| Exact | 1 | 13.1 | 684 of 703 (97%) | 6% | none |
-| Exact | 2 | 12.8 | 669 of 692 (96%) | 6% | none |
-| Exact | 3 | 20.0 | 1051 of 1076 (97%) | 6% | none |
-| Exact | 4 | 12.9 | 682 of 695 (98%) | 4% | none |
-| Nitro UI | 0 | 12.0 | 614 of 627 (97%) | 4% | none |
-| Nitro UI | 1 | 12.6 | 641 of 657 (97%) | 4% | none |
-| Nitro UI | 2 | 11.1 | 571 of 579 (98%) | 2% | 195 messages at 321.6 s of the film |
-| Nitro UI | 3 | 8.4 | 422 of 433 (97%) | 2% | 3,519 messages at 440.3 s of the film |
-| Nitro UI | 4 | 6.6 | 345 of 349 (98%) | 1% | 5,275 messages at 641.4 s of the film |
+| App | Round | Seconds to message 1 | Stops | Frames with readable messages | Conversation gone by between readable frames | Jumps |
+|---|---|---|---|---|---|---|
+| React Native | 0 | 18.1 | 6, 5.8 s in all | 589 of 983 (60%) | 84% | none |
+| React Native | 1 | 21.5 | 9, 9.0 s in all | 774 of 1158 (67%) | 78% | none |
+| React Native | 2 | 14.0 | 2, 2.0 s in all | 347 of 765 (45%) | 91% | none |
+| React Native | 3 | 17.1 | 5, 4.9 s in all | 541 of 926 (58%) | 84% | none |
+| React Native | 4 | 17.1 | 5, 5.4 s in all | 499 of 928 (54%) | 88% | none |
+| Exact | 0 | 16.0 | 4, 4.2 s in all | 853 of 868 (98%) | 4% | none |
+| Exact | 1 | 13.1 | 1, 0.9 s in all | 684 of 703 (97%) | 6% | none |
+| Exact | 2 | 12.8 | 1, 1.1 s in all | 669 of 692 (97%) | 6% | none |
+| Exact | 3 | 20.0 | 8, 8.1 s in all | 1051 of 1076 (98%) | 6% | none |
+| Exact | 4 | 12.9 | 1, 1.1 s in all | 682 of 695 (98%) | 4% | none |
+| Nitro UI | 0 | 12.0 | none | 614 of 627 (98%) | 4% | none |
+| Nitro UI | 1 | 12.6 | none | 641 of 657 (98%) | 4% | none |
+| Nitro UI | 2 | 11.1 | none | 571 of 579 (99%) | 2% | 195 messages (2% of the conversation) at 321.6 s of the film |
+| Nitro UI | 3 | 8.4 | none | 422 of 433 (97%) | 2% | 3,519 messages (35% of the conversation) at 440.3 s of the film |
+| Nitro UI | 4 | 6.6 | none | 345 of 349 (99%) | 1% | 5,275 messages (53% of the conversation) at 641.4 s of the film |

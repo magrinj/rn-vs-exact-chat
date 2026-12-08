@@ -28,6 +28,7 @@ film() {
   source ./rec.zsh
   start_rec $out/screen 1800 || return 1
   log "recording $(head -1 $out/screen.rec.log)"
+  log "HUB=\"$HUB\" ICONS=\"$ICONS\""
   open -a $hubapp; sleep 3
   local frames=0
   alive() {  # the recording must still be getting pictures
