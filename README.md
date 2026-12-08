@@ -8,6 +8,10 @@ This compares three apps that an agent wrote. It does not say what each framewor
 - [`PROMPT.md`](PROMPT.md): the prompt the three apps received before this session, word for word.
 - [`bench/results/2026-12-07/`](bench/results/2026-12-07/): every run, the log of the session, and the data of its film, one line per frame.
 
+Two seconds of the robot scroll, the three apps side by side, at real speed and then 4 times slower:
+
+https://github.com/user-attachments/assets/62d4bdee-7af5-489a-a72e-745c33aba614
+
 > **These results replace the first ones.** The numbers published here on 2 December had real problems:
 >
 > - Nitro UI was measured three weeks after the other two, on a newer iOS, and the other two were not on current versions.
@@ -57,6 +61,14 @@ One iPhone 17 Pro, iOS 27.2.1, Release builds, one session. Each cell is the med
   - Nitro UI's list stays readable and never stops, but it jumps in three passes out of five, twice over a third to a half of the conversation.
 
   Two seconds of the three median passes are [side by side in a clip](bench/results/2026-12-07/scroll-side-by-side.mp4). The time to message 1 does not rank the apps: it is made of the stops and of the jumps. Without them, the three take about 12 s.
+
+The three median launches side by side, 8 times slower:
+
+https://github.com/user-attachments/assets/4f6abaa7-4120-45e6-bb51-00cedb23cacd
+
+Nitro UI's three jumps, each at real speed and then 8 times slower:
+
+https://github.com/user-attachments/assets/bd333fba-56f5-4208-868f-f5d894304cc9
 
 ### Limits
 
