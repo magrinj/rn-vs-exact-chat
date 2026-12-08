@@ -1,0 +1,119 @@
+38955.082 #### film 2026-12-07 14:39:19
+38958.131 recording recording host=38955.5558
+38962.330 tap nitro round=0 down=38962.2178 up=38962.3279
+38966.356 scroll nitro round=0 start
+38991.459 scroll nitro round=0 end BENCH hub flicks=148 seconds=25.1 flick=62ms every=170ms 
+38994.168 killed nitro
+38997.905 tap exact round=0 down=38997.7924 up=38997.9029
+39001.950 scroll exact round=0 start
+39027.046 scroll exact round=0 end BENCH hub flicks=148 seconds=25.1 flick=62ms every=170ms 
+39029.704 killed exact
+39033.484 tap rn round=0 down=39033.3577 up=39033.4706
+39037.497 scroll rn round=0 start
+39062.576 scroll rn round=0 end BENCH hub flicks=148 seconds=25.1 flick=62ms every=170ms 
+39065.221 killed rn
+39068.963 tap rn round=1 down=39068.8433 up=39068.9611
+39072.998 scroll rn round=1 start
+39098.085 scroll rn round=1 end BENCH hub flicks=148 seconds=25.1 flick=62ms every=170ms 
+39100.758 killed rn
+39104.536 tap exact round=1 down=39104.4081 up=39104.5336
+39108.564 scroll exact round=1 start
+39133.647 scroll exact round=1 end BENCH hub flicks=148 seconds=25.1 flick=62ms every=170ms 
+39136.341 killed exact
+39140.097 tap nitro round=1 down=39139.9826 up=39140.0954
+39144.128 scroll nitro round=1 start
+39169.217 scroll nitro round=1 end BENCH hub flicks=148 seconds=25.1 flick=62ms every=170ms 
+39171.879 killed nitro
+39175.698 tap rn round=1 down=39175.5674 up=39175.6878
+39179.716 miss rn
+39180.065 killed nothing
+39183.840 tap rn round=1 down=39183.7159 up=39183.8380
+39188.511 killed rn
+39192.229 tap exact round=1 down=39192.1120 up=39192.2262
+39196.867 killed exact
+39200.624 tap nitro round=1 down=39200.5025 up=39200.6216
+39205.270 killed nitro
+39209.019 tap rn round=1 down=39208.8886 up=39209.0089
+39213.653 killed rn
+39217.483 tap exact round=1 down=39217.3200 up=39217.4805
+39222.107 killed exact
+39225.870 tap nitro round=1 down=39225.7447 up=39225.8651
+39230.493 killed nitro
+39234.229 tap exact round=2 down=39234.1053 up=39234.2272
+39238.246 scroll exact round=2 start
+39263.322 scroll exact round=2 end BENCH hub flicks=148 seconds=25.1 flick=62ms every=170ms 
+39265.998 killed exact
+39269.755 tap nitro round=2 down=39269.6343 up=39269.7468
+39273.782 scroll nitro round=2 start
+39298.877 scroll nitro round=2 end BENCH hub flicks=148 seconds=25.1 flick=62ms every=170ms 
+39301.503 killed nitro
+39305.284 tap rn round=2 down=39305.1621 up=39305.2820
+39309.341 scroll rn round=2 start
+39334.436 scroll rn round=2 end BENCH hub flicks=148 seconds=25.1 flick=62ms every=170ms 
+39337.149 killed rn
+39340.941 tap exact round=2 down=39340.8063 up=39340.9283
+39345.590 killed exact
+39349.363 tap nitro round=2 down=39349.2480 up=39349.3573
+39354.020 killed nitro
+39357.805 tap rn round=2 down=39357.6842 up=39357.7941
+39362.409 killed rn
+39366.192 tap exact round=2 down=39366.0762 up=39366.1896
+39370.818 killed exact
+39374.626 tap nitro round=2 down=39374.5033 up=39374.6190
+39379.282 killed nitro
+39383.115 tap rn round=2 down=39382.9811 up=39383.1007
+39387.777 killed rn
+39391.571 tap nitro round=3 down=39391.4397 up=39391.5606
+39395.614 scroll nitro round=3 start
+39420.718 scroll nitro round=3 end BENCH hub flicks=148 seconds=25.1 flick=62ms every=170ms 
+39423.369 killed nitro
+39427.155 tap rn round=3 down=39427.0223 up=39427.1412
+39431.198 miss rn
+39431.583 killed nothing
+39435.371 tap rn round=3 down=39435.2435 up=39435.3575
+39439.387 scroll rn round=3 start
+39464.471 scroll rn round=3 end BENCH hub flicks=148 seconds=25.1 flick=62ms every=170ms 
+39467.146 killed rn
+39470.950 tap exact round=3 down=39470.8144 up=39470.9341
+39474.981 scroll exact round=3 start
+39500.075 scroll exact round=3 end BENCH hub flicks=148 seconds=25.1 flick=62ms every=170ms 
+39502.660 killed exact
+39506.429 tap nitro round=3 down=39506.3028 up=39506.4226
+39511.097 killed nitro
+39514.893 tap rn round=3 down=39514.7639 up=39514.8772
+39519.544 killed rn
+39523.323 tap exact round=3 down=39523.2008 up=39523.3121
+39527.953 killed exact
+39531.752 tap nitro round=3 down=39531.6381 up=39531.7495
+39536.381 killed nitro
+39540.149 tap rn round=3 down=39540.0276 up=39540.1465
+39544.804 killed rn
+39548.632 tap exact round=3 down=39548.4999 up=39548.6160
+39553.246 killed exact
+39557.057 tap rn round=4 down=39556.9303 up=39557.0488
+39561.101 scroll rn round=4 start
+39586.197 scroll rn round=4 end BENCH hub flicks=148 seconds=25.1 flick=62ms every=170ms 
+39588.857 killed rn
+39592.649 tap nitro round=4 down=39592.5290 up=39592.6462
+39596.668 scroll nitro round=4 start
+39621.754 scroll nitro round=4 end BENCH hub flicks=148 seconds=25.1 flick=62ms every=170ms 
+39624.373 killed nitro
+39628.157 tap exact round=4 down=39628.0387 up=39628.1545
+39632.210 scroll exact round=4 start
+39657.301 scroll exact round=4 end BENCH hub flicks=148 seconds=25.1 flick=62ms every=170ms 
+39659.955 killed exact
+39663.730 tap rn round=4 down=39663.6208 up=39663.7274
+39668.372 killed rn
+39672.142 tap nitro round=4 down=39672.0070 up=39672.1302
+39676.843 killed nitro
+39680.601 tap exact round=4 down=39680.4758 up=39680.5857
+39685.208 killed exact
+39688.971 tap rn round=4 down=39688.8397 up=39688.9619
+39693.600 killed rn
+39697.368 tap nitro round=4 down=39697.2450 up=39697.3651
+39702.021 killed nitro
+39705.837 tap exact round=4 down=39705.7106 up=39705.8346
+39710.418 killed exact
+39713.433 end ok=1
+39713.638 recorder frames=42120
+39728.517 #### rest 2026-12-07 14:52:12

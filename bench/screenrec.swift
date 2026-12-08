@@ -50,6 +50,7 @@ final class Sink: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
         AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: w, AVVideoHeightKey: h,
         AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: 30_000_000]])
       i.expectsMediaDataInRealTime = true
+      writer.movieFragmentInterval = CMTime(seconds: 10, preferredTimescale: 600)  // a recording cut short stays readable
       writer.add(i)
       adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: i, sourcePixelBufferAttributes: nil)
       input = i

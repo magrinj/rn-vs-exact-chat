@@ -7,6 +7,7 @@ exact-app/.exact/
 bench/ui/build/
 bench/ui/Bench.xcodeproj/
 bench/screenrec
+bench/ocr
 bench/runs/
 *.trace
 *.xcresult
@@ -14,3 +15,6 @@ bench/runs/
 .DS_Store
 # the Exact framework checkout (see README)
 /exact/
+__pycache__/
+bench/hubflick
+bench/hubtap

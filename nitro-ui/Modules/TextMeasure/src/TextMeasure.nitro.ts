@@ -10,8 +10,6 @@ export declare class TextMeasure extends HybridObject {
   readonly screenWidth: number
   /** Height of each text wrapped at `width` points, in `fontSize` regular system font. */
   heights(texts: string[], fontSize: number, width: number): number[]
-  /** Whether the app was launched with this argument (used to regenerate the baked heights). */
-  hasLaunchArgument(name: string): boolean
-  /** Writes a UTF-8 file into the app's Documents directory. */
-  writeDocument(name: string, contents: string): void
+  /** Contents of a UTF-8 file shipped in the app bundle (the messages file, read at launch like a local database). */
+  readBundleFile(name: string): string
 }

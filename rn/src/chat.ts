@@ -1,8 +1,9 @@
-import prepared from './data/rows.json';
+import messagesText from './data/messages-text';
 
 export type Message = {
   id: number;
   author: 'me' | 'them';
+  timestamp: string;
   type: 'text' | 'photo' | 'voice';
   text?: string;
   photo?: string;
@@ -30,16 +31,12 @@ const pad = (n: number) => (n < 10 ? '0' + n : '' + n);
 const wallNow = () => Date.now() - new Date().getTimezoneOffset() * 60_000;
 const todayIdx = () => Math.floor(wallNow() / DAY);
 
-/**
- * Every row ever: the 10,000 prepared at build time (scripts/build-rows.mjs) + live ones.
- * Append-only (one push per arrival); the list only ever sees a bounded slice of it.
- */
-export const ALL: Row[] = (prepared as unknown as { rows: Row[] }).rows;
-const incoming = (prepared as unknown as { incoming: number[] }).incoming;
+/** The conversation as shipped: the text of data/messages.json, parsed on the phone at launch. */
+const MSGS: Message[] = JSON.parse(messagesText);
+const dayOf = (i: number) => Math.floor(Date.parse(MSGS[i].timestamp) / DAY);
 
-// ponytail: the data ends 2025-08-15; shift whole days so the last message is today,
-// otherwise "Aujourd'hui"/"Hier" would never show. Only this offset is computed at launch.
-const SHIFT_DAYS = todayIdx() - ALL[ALL.length - 1].day;
+// Shift whole days so the last day of the file is yesterday. Only this offset is computed at launch.
+const SHIFT_DAYS = todayIdx() - 1 - dayOf(MSGS.length - 1);
 
 const WEEKDAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 const WD_SHORT = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
@@ -58,25 +55,70 @@ export function dayLabel(dataDay: number): string {
   return d.getUTCFullYear() === new Date(wallNow()).getUTCFullYear() ? base : `${base} ${d.getUTCFullYear()}`;
 }
 
-let nextId = Number((ALL[ALL.length - 1] as MsgRow).m.id) + 1;
+/** Row for file message i; grouping only looks at its two neighbours, so pages are independent. */
+function msgRow(i: number): MsgRow {
+  const m = MSGS[i];
+  const ms = Date.parse(m.timestamp);
+  const day = Math.floor(ms / DAY);
+  const prev = MSGS[i - 1];
+  const next = MSGS[i + 1];
+  const d = new Date(ms);
+  return {
+    kind: 'msg',
+    key: '' + m.id,
+    m,
+    day,
+    time: pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()),
+    first: !prev || dayOf(i - 1) !== day || prev.author !== m.author,
+    tail: !next || dayOf(i + 1) !== day || next.author !== m.author,
+  };
+}
 
-/** O(1): pushes a message sent/received now onto ALL (plus a day row if the day changed). */
+/**
+ * Prepared rows only: the newest file messages at launch, older pages as they are loaded, plus
+ * live ones. Positions are stable: rows[0] sits at position `start`, which goes down (below 0)
+ * as older pages are prepared, so windows never shift. Live arrivals are appended.
+ */
+let rows: Row[] = [];
+let start = 0;
+let unprepared = MSGS.length; // file messages [0, unprepared) have no row yet
+
+export const end = () => start + rows.length;
+export const rowsIn = (w: Win) => rows.slice(w.lo - start, w.hi - start);
+
+/** Prepares older file messages until position `pos` exists (or message 1 is reached). */
+function prepareTo(pos: number) {
+  if (start <= pos || unprepared === 0) return;
+  const chunk: Row[] = []; // built newest-first, then reversed
+  while (start - chunk.length > pos && unprepared > 0) {
+    const i = --unprepared;
+    const r = msgRow(i);
+    chunk.push(r);
+    if (i === 0 || dayOf(i - 1) !== r.day) chunk.push({ kind: 'day', key: 'd' + r.day, day: r.day });
+  }
+  rows = chunk.reverse().concat(rows);
+  start -= chunk.length;
+}
+
+let nextId = MSGS[MSGS.length - 1].id + 1;
+
+/** O(1): appends a message sent/received now (plus a day row if the day changed). */
 export function pushNow(author: Message['author'], text: string) {
   const wall = wallNow();
   const day = Math.floor(wall / DAY) - SHIFT_DAYS;
-  const last = ALL[ALL.length - 1];
+  const last = rows[rows.length - 1];
   let first = true;
   if (last.day !== day) {
-    ALL.push({ kind: 'day', key: 'd' + day, day });
+    rows.push({ kind: 'day', key: 'd' + day, day });
   } else if (last.kind === 'msg' && last.m.author === author) {
     first = false;
-    ALL[ALL.length - 1] = { ...last, tail: false }; // new object so the list re-renders it
+    rows[rows.length - 1] = { ...last, tail: false }; // new object so the list re-renders it
   }
   const d = new Date(wall);
-  ALL.push({
+  rows.push({
     kind: 'msg',
     key: '' + nextId,
-    m: { id: nextId++, author, type: 'text', text },
+    m: { id: nextId++, author, timestamp: d.toISOString(), type: 'text', text },
     day,
     time: pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()),
     first,
@@ -84,21 +126,37 @@ export function pushNow(author: Message['author'], text: string) {
   });
 }
 
-export const randomIncoming = () => (ALL[incoming[(Math.random() * incoming.length) | 0]] as MsgRow).m.text!;
+/** The k-th call returns the k-th text message by "them" in file order, cycling. O(1) amortized. */
+let incomingCursor = 0;
+export function nextIncoming(): string {
+  for (;;) {
+    const m = MSGS[incomingCursor];
+    incomingCursor = (incomingCursor + 1) % MSGS.length;
+    if (m.author === 'them' && m.type === 'text') return m.text!;
+  }
+}
 
-// ---- window over ALL that the list renders: [lo, hi) ----
+// ---- window over the prepared rows that the list renders: [lo, hi) ----
 export const INITIAL = 200; // rows mounted at launch
 export const PAGE = 200; // rows added per onStartReached / onEndReached
 export const MAX = 600; // window cap: an arrival or a page load never touches more than this
 
 export type Win = { lo: number; hi: number };
-export const initialWin = (): Win => ({ lo: Math.max(0, ALL.length - INITIAL), hi: ALL.length });
-export const atLive = (w: Win) => w.hi === ALL.length;
+export const initialWin = (): Win => {
+  prepareTo(end() - INITIAL);
+  return { lo: Math.max(start, end() - INITIAL), hi: end() };
+};
+export const atLive = (w: Win) => w.hi === end();
+/** True once the window starts at message 1. */
+export const atFirst = (w: Win) => unprepared === 0 && w.lo === start;
+
+// At launch: prepare only the newest window.
+prepareTo(-INITIAL);
 
 /** After a push: a window that was showing the live end follows it, otherwise it doesn't move. */
-export function followArrival(w: Win, prevLen: number, nearEnd: boolean): Win {
-  if (w.hi !== prevLen) return w; // reading history: the arrival is not in the list, zero list work
-  const hi = ALL.length;
+export function followArrival(w: Win, prevEnd: number, nearEnd: boolean): Win {
+  if (w.hi !== prevEnd) return w; // reading history: the arrival is not in the list, zero list work
+  const hi = end();
   if (hi - w.lo <= MAX + PAGE) return { lo: w.lo, hi };
   // window full: at the bottom, trim old rows far above in one chunk (MVCP keeps the view still);
   // reading higher up, detach from the live end instead (onEndReached brings arrivals back later)
@@ -106,13 +164,14 @@ export function followArrival(w: Win, prevLen: number, nearEnd: boolean): Win {
 }
 
 export function pageUp(w: Win): Win {
-  if (w.lo === 0) return w;
-  const lo = Math.max(0, w.lo - PAGE);
+  prepareTo(w.lo - PAGE); // idempotent: older messages are prepared when their page is loaded
+  const lo = Math.max(start, w.lo - PAGE);
+  if (lo === w.lo) return w;
   return { lo, hi: Math.min(w.hi, lo + MAX) }; // drop rows far below the viewport
 }
 
 export function pageDown(w: Win): Win {
-  if (w.hi === ALL.length) return w;
-  const hi = Math.min(ALL.length, w.hi + PAGE);
+  if (w.hi === end()) return w;
+  const hi = Math.min(end(), w.hi + PAGE);
   return { lo: Math.max(w.lo, hi - MAX), hi }; // drop rows far above the viewport
 }

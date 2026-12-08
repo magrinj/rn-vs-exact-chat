@@ -23,7 +23,7 @@ private func num(_ k: String, _ d: Double) -> Double { env[k].flatMap(Double.ini
 // A burst of flings sent to the device as ONE synthesized touch event (XCTest's own event record, the private
 // API its gestures are built on), so the flings are timed exactly and nothing runs between them.
 // Each fling: finger down at y=fromY, straight move to y=toY in `travel / velocity` s, lift, next one `every` s later.
-private func flingBurst(count: Int, velocity: Double, every: Double, fromY: Double = 250, toY: Double = 750, x: Double = 200) {
+private func flingBurst(count: Int, velocity: Double, every: Double, fromY: Double = 250, toY: Double = 750, x: Double = 200, wait: Bool = true) {
   typealias InitRec = @convention(c) (AnyObject, Selector, NSString, Int) -> AnyObject
   typealias InitPath = @convention(c) (AnyObject, Selector, CGPoint, Double) -> AnyObject
   typealias Move = @convention(c) (AnyObject, Selector, CGPoint, Double) -> Void
@@ -61,7 +61,7 @@ private func flingBurst(count: Int, velocity: Double, every: Double, fromY: Doub
   typealias Synth = @convention(c) (AnyObject, Selector, AnyObject, Any) -> Void
   let (synthesize, sSynth) = imp(synth, "synthesizeEvent:completion:", Synth.self)
   synthesize(synth, sSynth, rec, completion)
-  done.wait()
+  if wait { done.wait() }
 }
 
 final class BenchTests: XCTestCase {
@@ -160,6 +160,48 @@ final class BenchTests: XCTestCase {
     }
     print(String(format: "BENCH burst app=%@ velocity=%.0f every=%.2f flings=%d reached=%@ seconds=%.1f", which, v, every, n, reached ? "yes" : "no", Date().timeIntervalSince(t0)))
     XCTAssertTrue(reached)
+  }
+
+  // Robot scroll of the December re-measure (PROTOCOL.md): the same flings for every app, for ROBOT_SECONDS.
+  // One fling (500 pt at FLING points/s) every PERIOD seconds, on the wall clock, so the list glides between two
+  // flings as it does under a finger. Nothing is asked of the app while it runs: arrival at message 1 is read from
+  // the screen recording afterwards (track.py).
+  // Why one fling per synthesized event: when several flings are put in one event, XCTest plays them about 50 ms
+  // apart whatever their programmed spacing (checked on recordings). The list then never glides and every app just
+  // follows the finger at about 8,000 pt/s, which measures nothing.
+  // Experiment: taps on the status bar (iOS's own "scroll to top"), one every TOP_PERIOD seconds for TOP_SECONDS.
+  func testStatusBarTop() {
+    freshLaunch()
+    let total = num("TOP_SECONDS", 30), period = num("TOP_PERIOD", 0.6)
+    let spot = app.coordinate(withNormalizedOffset: CGVector(dx: num("TOP_X", 0.15), dy: num("TOP_Y", 0.03)))
+    let t0 = Date()
+    var k = 0
+    while Date().timeIntervalSince(t0) < total {
+      let wait = t0.addingTimeInterval(Double(k) * period).timeIntervalSinceNow
+      if wait > 0 { Thread.sleep(forTimeInterval: wait) }
+      spot.tap()
+      k += 1
+    }
+    print(String(format: "BENCH statusbar app=%@ taps=%d seconds=%.1f", which, k, Date().timeIntervalSince(t0)))
+    Thread.sleep(forTimeInterval: 2)
+  }
+
+  func testRobotStream() {
+    freshLaunch()
+    let total = num("ROBOT_SECONDS", 120), v = num("FLING", 8000), period = num("ROBOT_PERIOD", 0.34), per = Int(num("ROBOT_BURST", 1))
+    let fromY = num("ROBOT_FROM", 250), toY = num("ROBOT_TO", 750), waitForXCTest = env["ROBOT_NOWAIT"] == nil
+    Thread.sleep(forTimeInterval: num("ROBOT_DELAY", 0))  // only for checks that need the app left alone first
+    let t0 = Date()
+    var k = 0, late = 0
+    while Double(k) * period < total {
+      let wait = t0.addingTimeInterval(Double(k) * period).timeIntervalSinceNow
+      if wait > 0 { Thread.sleep(forTimeInterval: wait) } else if wait < -0.05 { late += 1 }
+      flingBurst(count: per, velocity: v, every: 0, fromY: fromY, toY: toY, wait: waitForXCTest)
+      k += 1
+    }
+    let secs = Date().timeIntervalSince(t0)
+    print(String(format: "BENCH robot app=%@ flings=%d seconds=%.1f period=%.2f per_event=%d velocity=%.0f late=%d delivered=%.2f flings/s", which, k * per, secs, period, per, v, late, Double(k * per) / secs))
+    Thread.sleep(forTimeInterval: 3)  // hold the final screen for the recording
   }
 
   // Times FLINGS flings in a row, nothing measured: checks the gesture pace.
