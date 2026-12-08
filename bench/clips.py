@@ -21,10 +21,10 @@ FONT = "fontfile=/System/Library/Fonts/Helvetica.ttc:fontcolor=white"
 scrolls = list(csv.DictReader(open(f"{d}/scrolls.csv")))
 launches = [r for r in csv.DictReader(open(f"{d}/launches.csv")) if r["round"] != "0"]
 
-def median_row(rows, key):
-    """the row whose value is the median (the nearest one, the first of them if several)"""
-    m = st.median(float(r[key]) for r in rows)
-    return min(rows, key=lambda r: abs(float(r[key]) - m))
+def median_row(rows, key, then=None):
+    """the row whose value is the median (the nearest one); among several, the nearest to the median of `then`"""
+    m, m2 = st.median(float(r[key]) for r in rows), st.median(float(r[then]) for r in rows) if then else 0
+    return min(rows, key=lambda r: (abs(float(r[key]) - m), abs(float(r[then]) - m2) if then else 0))
 
 def caption(name, text):
     with open(f"{d}/.{name}.txt", "w") as f: f.write(text)
@@ -67,7 +67,7 @@ def side_by_side(parts, out):
     encode(inputs, ";".join(chains) + ";" + "".join(f"[p{p}]" for p in range(len(parts))) + f"concat=n={len(parts)}:v=1,format=yuv420p[v]", out + ".mp4")
 
 def launch():
-    at = {k: float(median_row([r for r in launches if r["app"] == k], "visible")["at"]) for k in apps}
+    at = {k: float(median_row([r for r in launches if r["app"] == k], "visible", "complete")["at"]) for k in apps}
     side_by_side([(f"Launch from a tap on the icon, 8 times slower. Each app's median launch of {len(launches) // 3},\n"
                    "lined up on the frame where the icon darkens under the finger.", {k: (at[k] - 0.05, at[k] + 0.55) for k in apps}, 8)], "launch")
 

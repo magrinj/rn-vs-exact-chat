@@ -2,7 +2,7 @@
 
 A WhatsApp-style chat app, built three times by an AI agent from the same spec: in **React Native (Expo)**, with **[Exact](https://github.com/expo/exact)**, and with **[Nitro UI](https://nitro-ui.com)**. The numbers below come from one session on one iPhone 17 Pro, on 7 December 2026, with the three apps on the versions of 4 December and under the same rules.
 
-This compares three apps that an agent wrote from the same prompt. It does not say what each framework can do at its best. Anyone who knows one of them better is welcome to send a pull request for its app: it will be measured the same way.
+This compares three apps that an agent wrote. It does not say what each framework can do at its best. The apps were built from the same spec, each was then tuned from its own measurements, and the three were finally brought under the same rules by one identical prompt (see [how they were built](#how-the-three-apps-were-built)). Anyone who knows one of the frameworks better is welcome to send a pull request for its app: it will be measured the same way.
 
 - [`PROTOCOL.md`](PROTOCOL.md): what was measured and how.
 - [`PROMPT.md`](PROMPT.md): the prompt the three apps received before this session, word for word.
@@ -23,40 +23,51 @@ One iPhone 17 Pro, iOS 27.2.1, Release builds, one session. Each cell is the med
 
 | Measure | React Native | Exact | Nitro UI | Runs per app |
 |---|---|---|---|---|
-| App size (`.app`)⁷ | 47.4 MB | 29.8 MB | 26.0 MB | — |
-| App size without the conversation⁷ | 44.4 MB | 23.9 MB | 24.5 MB | — |
+| App size (`.app`, on disk)⁸ | 47.4 MB | 29.8 MB | 26.0 MB | — |
+| App size without the conversation⁸ | 44.4 MB | 23.9 MB | 24.5 MB | — |
 | Warm launch, first frame¹ | 119 ms (117–122), a white frame | 130 ms (127–140) | 145 ms (142–151) | 20 |
-| Launch from a tap on the icon, messages visible² | 317 ms (300–384) | 284 ms (266–334) | 284 ms (266–300) | 12 |
-| Launch from a tap on the icon, screen complete² | 334 ms (317–384) | 368 ms (350–417) | 384 ms (366–400) | 12 |
-| First launch after a reboot, messages visible²·³ | 450 ms | 367 ms | 417 ms | 1 |
-| CPU at rest⁴ | 2.7% | 3.8–4.0% | 1.3% | 2, 2 and 1 |
-| Memory at rest after one minute⁴ | 68 MB | 27–28 MB | 61 MB | 2, 2 and 1 |
+| Launch from a tap on the icon, transcript at half its final detail² | 317 ms (300–384) | 284 ms (266–334) | 284 ms (266–300) | 12 |
+| First launch after a reboot, same reading²·³ | 450 ms | 367 ms | 417 ms | 1 |
+| CPU at rest, share of one core⁴ | 2.7% | 3.8–4.0% | 1.3% | 2, 2 and 1 |
+| Memory at rest, 65 s after launch⁴ | 68 MB, still rising | 27–28 MB | 61 MB | 2, 2 and 1 |
 | Robot scroll, time to message 1⁵ | 17.1 s (14.0–21.5) | 13.1 s (12.8–20.0) | 11.1 s (6.6–12.6) | 5 |
-| Robot scroll, frames with readable messages⁵ | 58% (45–66) | 97% (96–98) | 97% (97–98) | 5 |
-| Robot scroll, conversation gone by between readable frames⁵ | 84% (78–91) | 6% (4–6) | 2% (1–4) | 5 |
-| Robot scroll, passes with a jump⁵·⁶ | none seen | none | 3 of 5 | 5 |
+| Robot scroll, stops per pass⁵·⁶ | 5 (2–9) | 1 (1–8) | none | 5 |
+| Robot scroll, time stopped per pass⁵·⁶ | 5.4 s (2.0–9.0) | 1.1 s (0.9–8.1) | none | 5 |
+| Robot scroll, frames with readable messages⁵ | 58% (45–67) | 98% (97–98) | 98% (97–99) | 5 |
+| Robot scroll, conversation gone by between readable frames⁵ | 84% (78–91) | 6% (4–6) | 2% (1–4), jumps not counted⁷ | 5 |
+| Robot scroll, passes with a jump⁵·⁷ | none seen | none seen | 3 of 5 | 5 |
 
 1. `XCTApplicationLaunchMetric`: from the launch request to the app's first frame, as iOS reports it. React Native's first frame is still white, so this row does not rank it.
-2. Read from one film of the screen. Every launch is a tap on the app's icon, sent through Xcode's Device Hub, and the clock starts on the frame where the icon darkens under the finger. The touch lasts about 0.11 s. "Messages visible" is the first frame where the messages are on screen, possibly still fading in; "screen complete" is the screen as it settles. Each time is good to about ±17 ms.
+2. Read from one film of the screen. Every launch is a tap on the app's icon, sent through Xcode's Device Hub, and the clock starts on the frame where the icon darkens under the finger. The touch lasts about 0.12 s, and iOS's opening animation starts about 0.17 s after that frame. The number is the first frame where the transcript has half the detail (text, bubble outlines) of the settled screen. **It does not mean the same thing for the three apps, and it does not rank them.** React Native's window is white while iOS opens it, apart from the header and the input bar, and its messages appear in one step. Exact's and Nitro UI's messages are in the window from its first frames and fade in with iOS's animation: their 284 ms is a moment of that animation, the same at every launch, and says only that they were ready before it. With another share of the detail the order changes: at 30%, 317, 250 and 250 ms; at 70%, 317 ms for the three; at 90%, 334, 368 and 384 ms. Each time is good to about ±17 ms.
 3. Each app's first launch since the phone was restarted, about 15 minutes earlier, in the order Nitro UI, Exact, React Native. The first one launched also pays for what the system loads for the first time. One launch per app: this row does not rank the apps.
-4. Instruments (Activity Monitor), at the newest message while one message arrives every second. CPU is averaged over the last 50 seconds of a 65-second run. Nine runs were planned and five were recorded (see the limits).
-5. A robot sends every app the same gestures through Xcode's Device Hub: one upward fling of 500 pt at about 8,000 pt/s every 0.17 s, about six per second, for 25 seconds. Each pass is followed frame by frame on the film. A frame is readable when its messages can be identified by their text and clock time; the list is blank or half drawn on the others. A jump is two readable frames in a row that are far apart in the conversation; it can only be seen where the list is readable, which for React Native is a small part of the conversation.
-6. Nitro UI's list jumped in three of its five passes: by 3,519 and by 5,275 messages from one frame to the next, less than half a second after the scroll started, and once through about 570 messages in less than a tenth of a second. Its two shortest times to message 1 (8.4 s and 6.6 s) are the two passes with a large jump. The cause is not known: it can be the app's paging, the patch of Nitro UI's renderer, or the list itself. The three jumps are in [a 14-second clip](bench/results/2026-12-07/nitro-jumps.mp4), at real speed and then 8 times slower.
-7. The bundle holds the conversation's text: once as a 1.5 MB file in Nitro UI, once as a 3.0 MB string in React Native's JavaScript bundle, twice as a 3.0 MB string in Exact.
+4. Instruments (Activity Monitor), at the newest message while one message arrives every second. CPU is averaged over the last 50 seconds of a 65-second run. React Native's memory is still rising when the run ends (57, 59–60, then 68 MB at 10, 35 and 65 s). Nine runs were planned and five were recorded (see the limits).
+5. A robot sends every app the same gestures through Xcode's Device Hub: one upward fling of 500 pt at about 8,000 pt/s every 0.17 s, about six per second, for 25 seconds. Each pass is followed frame by frame on the film. A frame is readable when its messages can be identified by their text and clock time; the list is blank or half drawn on the others. A jump is two frames in a row, both readable, that are far apart in the conversation; it can only be seen where the list is readable, which for React Native is a small part of the conversation.
+6. A stop is 0.4 s or more during which the list advances by less than 150 messages per second while the gestures go on (the first second of the scroll is left out). Exact's stops fall where its window of loaded messages ends, most of them just above a multiple of 200, its page size. Several of React Native's come back at the same messages from one pass to another. Both look like a list waiting for its next page; that cause was not instrumented. Without their stops, React Native and Exact take 11.7 to 12.5 s, which is what Nitro UI takes in the two passes where it does not jump (12.0 and 12.6 s).
+7. Nitro UI's list jumped in three of its five passes: by 3,519 and by 5,275 messages from one frame to the next, less than half a second after the scroll started, and once through about 570 messages in less than a tenth of a second. In the two large jumps, 35% and 53% of the conversation was never on screen, which the row above does not count. Its two shortest times to message 1 (8.4 s and 6.6 s) are those two passes. The cause is not known: it can be the app's paging, the patch of Nitro UI's renderer, or the list itself. The three jumps are in [a 14-second clip](bench/results/2026-12-07/nitro-jumps.mp4), at real speed and then 8 times slower.
+8. Sizes are what the bundle takes on disk. It holds the conversation's text: once as a 1.5 MB file in Nitro UI, once as a 3.0 MB string in React Native's JavaScript bundle, twice as a 3.0 MB string in Exact.
 
 ### What the numbers say
 
 - **Size**: React Native's bundle is the largest. Exact's and Nitro UI's are within 1 MB of each other once the conversation's own text is set aside.
-- **Launch**: from the finger on the icon to messages on screen, the three apps take about 0.3 s. Exact and Nitro UI are at 284 ms and React Native at 317 ms, two frames of the film later. React Native shows a white window, then the whole screen at once. Exact and Nitro UI fade their messages in earlier and are complete later (368 and 384 ms, against 334 ms). Which one opens first depends on which of the two moments is looked at. The three median launches are [side by side in a clip](bench/results/2026-12-07/launch-side-by-side.mp4), 8 times slower. iOS's own first-frame metric puts the three within 26 ms of each other.
+- **Launch**: the film cannot rank the three. Exact and Nitro UI have their messages in the window while iOS is still opening it, so they were ready before the animation let anyone see. React Native's window is white during that animation, then its messages appear, 317 ms after the finger touched the icon. At that moment Exact's and Nitro UI's transcripts are at about 70% of their final detail. The three median launches are [side by side in a clip](bench/results/2026-12-07/launch-side-by-side.mp4), 8 times slower. iOS's own first-frame metric puts the three within 26 ms of each other.
 - **At rest**: Nitro UI uses the least CPU and Exact the most. Exact uses the least memory and React Native the most. These rows rest on one or two runs per app.
-- **Very fast scrolling**: Exact and Nitro UI show readable messages on almost every frame. React Native shows them on a little more than half of its frames, and 78 to 91% of the conversation goes by between them. Two seconds of the three median passes are [side by side in a clip](bench/results/2026-12-07/scroll-side-by-side.mp4). Exact's list never jumps. Nitro UI's jumps in three passes out of five, twice over thousands of messages. The time to message 1 does not rank the apps: a list that jumps gets there sooner, and passes of the same app differ by several seconds.
+- **Very fast scrolling**: at six flings per second none of the three lists keeps up, each in its own way.
+  - React Native's list is blank or half drawn on four frames out of ten, and it stops five times per pass, for 5.4 s in all.
+  - Exact's list stays readable. It stops once in three of its passes, and four and eight times in the two others.
+  - Nitro UI's list stays readable and never stops, but it jumps in three passes out of five, twice over a third to a half of the conversation.
+
+  Two seconds of the three median passes are [side by side in a clip](bench/results/2026-12-07/scroll-side-by-side.mp4). The time to message 1 does not rank the apps: it is made of the stops and of the jumps. Without them, the three take about 12 s.
 
 ### Limits
 
-- One phone, one iOS version, one session. The versions are those of 4 December: Nitro UI 0.4.0 has come out since and is not measured.
-- The three apps were written by an agent, each from the same prompt, not by someone who knows each framework in depth.
+- One phone, one iOS version, one session.
+- The versions are those of 4 December. Legend List 3.9.3 and Nitro UI 0.4.0 came out on 6 December, React Native 0.88.2 on 7 December, and none of them is measured. Reanimated 4.8.1 came out on the morning of 4 December; the app has 4.8.0.
+- The three apps were written by an agent, not by someone who knows each framework in depth. They did not get the same instructions all along: after the same build spec, each was tuned from its own measurements, and Exact's agent alone was asked, in November, to fix page loading during very fast scrolls, which is what the scroll test stresses.
 - The scroll is an extreme one: about six flings per second for 25 seconds. Nothing here says how the three lists behave at an ordinary pace.
-- The robot goes through Xcode's Device Hub, so the timing of its gestures depends on the Mac. Two of the 41 launch taps never reached the phone and were sent again. Scroll passes of the same app differ (12.8 to 20.0 s for Exact).
+- The launch read from the film cannot separate Exact from Nitro UI, and what it gives for them is a moment of iOS's animation (see note 2).
+- The stop measure was added after the session, when the passes were read. Its two thresholds (0.4 s, 150 messages per second) were chosen then.
+- The film has 53 to 54 frames per second during the scrolls, against 58 at rest: about one frame in ten is not captured, for the three apps alike. A jump is seen between two captured frames, which can be up to 50 ms apart.
+- The robot goes through Xcode's Device Hub. Two of the 41 launch taps never reached the phone and were sent again 8 s later; the two launches that followed are among React Native's three slowest (366 ms).
 - At rest, only five of the nine planned runs were recorded: after them, Instruments stopped returning from its recordings, and the cause was not found.
 - Exact's first frame comes at 130 ms here. The same app gave 120 ms three days earlier, in the rehearsal session of 4 December, where the two other apps were within 2 ms of their numbers here. This is not explained.
 - The Nitro UI app runs on a patched renderer, and has a native module of its own to measure text (see the protocol). Its jumps may come from that patch.
@@ -126,9 +137,9 @@ git clone https://github.com/magrinj/rn-vs-exact-chat && cd rn-vs-exact-chat
 git clone https://github.com/expo/exact exact && git -C exact checkout 8e02f1191   # the framework, expected at ../exact by exact-app
 
 # React Native
-cd rn && npm install && node scripts/build-rows.mjs && npx expo prebuild -p ios
-xcodebuild -workspace ios/Chat.xcworkspace -scheme Chat -configuration Release -destination generic/platform=iOS -allowProvisioningUpdates
-xcrun devicectl device install app --device $DEVICE ios/build/.../Release-iphoneos/Chat.app
+cd rn && npm install && node scripts/build-rows.mjs && npx expo prebuild -p ios   # build-rows needs rsvg-convert (brew install librsvg)
+xcodebuild -workspace ios/Chat.xcworkspace -scheme Chat -configuration Release -destination generic/platform=iOS -derivedDataPath ios/build -allowProvisioningUpdates
+xcrun devicectl device install app --device $DEVICE ios/build/Build/Products/Release-iphoneos/Chat.app
 
 # Exact
 cd ../exact-app && bun exact.mjs ios --release --device --phone $DEVICE
@@ -138,7 +149,7 @@ cd ../nitro-ui && bun install && DEVICE=$DEVICE scripts/device.sh
 
 # Tools
 cd ../bench && for t in screenrec ocr hubtap hubflick; do swiftc -O $t.swift -o $t; done
-(cd ui && DEVELOPMENT_TEAM=<your team> xcodegen generate && xcodebuild -project Bench.xcodeproj -scheme Bench -destination id=$DEVICE -allowProvisioningUpdates build-for-testing)
+(cd ui && DEVELOPMENT_TEAM=<your team> xcodegen generate && xcodebuild -project Bench.xcodeproj -scheme Bench -destination id=$DEVICE -derivedDataPath build -allowProvisioningUpdates build-for-testing)
 
 # The session: restart the phone, unlock it, open its screen in Xcode's Device Hub (View Screen)
 DEVICE=<udid> SESSION=<name> HUB="x yFrom yTo" ICONS="rn=x,y exact=x,y nitro=x,y" ./session.sh film

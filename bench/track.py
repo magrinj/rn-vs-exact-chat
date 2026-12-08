@@ -118,6 +118,17 @@ def follow(frames):
         # how much of the conversation went by between two readable frames that have unreadable frames between them
         hidden = sum(d for _, d, consecutive in steps if not consecutive) / max(sum(d for _, d, _ in steps), 1)
         s += f"; conversation gone by between them: {100 * hidden:.0f}%"
+        # Stops: the list hardly advances for a while although the gestures go on (under 150 messages per second
+        # for 0.4 s or more). The first second, where the list picks up speed, is left out.
+        r, i, stops = [x for x in rows if x[0] >= start + 1], 0, []
+        while i < len(r) - 1:
+            j, last = i + 1, None
+            while j < len(r) and r[i][4] - r[j][4] < 150 * (r[j][0] - r[i][0]):
+                if r[j][0] - r[i][0] >= 0.4: last = j
+                j += 1
+            if last: stops.append(r[last][0] - r[i][0]); i = last
+            else: i += 1
+        s += f"; stops: {len(stops)} for {sum(stops):.1f} s"
     s += f"; jumps: {jumps or 'none'}"
     return rows, s
 

@@ -17,14 +17,14 @@ MOV = f"{d}/screen.mov"
 apps = ("rn", "exact", "nitro")
 names = {"rn": "React Native", "exact": "Exact", "nitro": "Nitro UI"}
 
-def median_row(rows, key):
-    """the row whose value is the median (the nearest one, the first of them if several)"""
-    m = st.median(float(r[key]) for r in rows)
-    return min(rows, key=lambda r: abs(float(r[key]) - m))
+def median_row(rows, key, then=None):
+    """the row whose value is the median (the nearest one); among several, the nearest to the median of `then`"""
+    m, m2 = st.median(float(r[key]) for r in rows), st.median(float(r[then]) for r in rows) if then else 0
+    return min(rows, key=lambda r: (abs(float(r[key]) - m), abs(float(r[then]) - m2) if then else 0))
 
 launches = [r for r in csv.DictReader(open(f"{d}/launches.csv")) if r["round"] != "0"]
 scrolls = list(csv.DictReader(open(f"{d}/scrolls.csv")))
-L = {k: median_row([r for r in launches if r["app"] == k], "visible") for k in apps}
+L = {k: median_row([r for r in launches if r["app"] == k], "visible", "complete") for k in apps}
 S = {k: median_row([r for r in scrolls if r["app"] == k], "seconds_to_message_1") for k in apps}
 FINGER = {k: float(L[k]["at"]) for k in apps}                # film time of the frame where the icon darkens
 VISIBLE = {k: float(L[k]["visible"]) / 1000 for k in apps}

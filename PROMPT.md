@@ -1,6 +1,6 @@
 # The prompt given to the three apps before the December re-measure
 
-Each of the three apps (`rn/`, `exact-app/`, `nitro-ui/`) received this text, word for word, with only the folder name changed. What each agent changed is in the commit that follows this file.
+Each of the three apps (`rn/`, `exact-app/`, `nitro-ui/`) received this text, word for word, with only the folder name changed. What each agent changed is in the same commit as this file.
 
 ---
 

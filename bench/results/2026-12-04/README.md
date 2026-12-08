@@ -89,3 +89,12 @@ Four of the fifteen recordings (Exact 1, 3 and 5, Nitro UI 4) came out empty: th
 | React Native | 47.4 MB |
 | Exact | 29.8 MB |
 | Nitro UI | 26.0 MB |
+
+## Legend List 3.9.2 against 4.0.0-next.1, the same React Native app at rest (4 December, 20:52 to 20:58)
+
+The app of the first version, built once with each. Same measure as above, two runs each.
+
+| Legend List | CPU (% of one core) | Memory at 10 s (MB) | Memory at 35 s | Memory at 65 s |
+|---|---|---|---|---|
+| 3.9.2 | [2.8, 2.1] | [51, 54] | [56, 59] | [61, 65] |
+| 4.0.0-next.1 | [6.8, 6.4] | [78, 81] | [90, 77] | [86, 93] |
